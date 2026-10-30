@@ -23,6 +23,17 @@ const urlSchema = new Schema<IUrl>(
             type: String,
             required: [true, "Original URL is required"],
             trim: true,
+            validate: {
+                validator: function (value) {
+                    try {
+                    const u = new URL(value);
+                    return u.protocol === 'http:' || u.protocol === 'https:';
+                    } catch (err) {
+                    return false;
+                    }
+                },
+                message: props => `${props.value} is not a valid URL`
+            }
         },
 
         shortCode: {

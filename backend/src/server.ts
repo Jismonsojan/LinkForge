@@ -2,32 +2,52 @@
 const dns = require('node:dns');
 dns.setServers(['1.1.1.1', '8.8.8.8']);
 
-import dotenv from "dotenv";
+import "dotenv/config";
 import express from "express";
 import corsConfig from "./config/cors.js";
 import connectDB from "./config/db.js";
-import { promises } from "node:dns";
+import errorMiddleware from "./middleware/errorMiddleware";
 
-dotenv.config();
+
+import userRoutes from "./routes/users.routes";
+import urlRoutes from "./routes/url.routes";
 
 const app = express();
 
+// =========================
 // Middleware
-app.use(express.json());
+// =========================
 app.use(corsConfig);
+app.use(express.json());
+app.use(express.urlencoded({extended:true}));
 
-// Endpoint
+
+// =========================
+// Routes
+// =========================
 app.get("/", (req, res) => {
-res.json({ message: "LinkForge API Running" });
+    res.status(200).json({
+        message: "Welcome to LinkForge API",
+        endpoints: {
+            users: "/api/users",
+            urls: "/api/urls"
+        },
+    });
 });
+
+app.use("/api/users",userRoutes);
+app.use("/api/urls",urlRoutes);
+
+// Global Error Handler
+app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 3000;
 
 const startServer = async() : Promise<void> => {
     try {
         await connectDB();
-       app.listen(PORT, () => {
-            console.log(`Server is running on port: ${PORT}`);
+        app.listen(PORT, () => {
+            console.log(`Server is running on http://localhost:${PORT}`);
         });
     } catch (error) {
         console.error("Server startup failed:", error);
