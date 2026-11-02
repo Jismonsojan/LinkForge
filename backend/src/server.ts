@@ -6,7 +6,7 @@ import "dotenv/config";
 import express from "express";
 import corsConfig from "./config/cors.js";
 import connectDB from "./config/db.js";
-import errorMiddleware from "./middleware/errorMiddleware";
+import errorMiddleware from "./middleware/error.middleware.js";
 
 
 import userRoutes from "./routes/users.routes";

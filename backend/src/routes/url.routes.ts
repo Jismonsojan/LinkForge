@@ -1,11 +1,12 @@
 import { Router } from "express";
-import urlController from "../controllers/url.controller";
+import urlsController from "../controllers/url.controller";
+import authMiddleware, { requireUser } from "../middleware/auth.middleware";
 
 const router = Router();
 
-router.post('/create', urlController.createUrl);
-router.put('/update', urlController.updateUrl);
-router.delete('/delete', urlController.deleteUrl);
+router.post('/create',authMiddleware, urlsController.createShortUrl);
+router.put('/update', authMiddleware, requireUser, urlsController.updateShortUrl);
+router.delete('/delete', authMiddleware, requireUser, urlsController.deleteShortUrl);
 
 export default router;
 

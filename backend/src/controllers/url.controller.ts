@@ -4,29 +4,28 @@ import asyncHandler from "../utils/asyncHandler";
 // =========================
 // Create URL
 // =========================
-const createUrl = asyncHandler(async (req: Request, res: Response) => {
+const createShortUrl = asyncHandler(async (req: Request, res: Response) => {
 
 });
-
 
 // =========================
 //  Update URL
 // =========================
-const updateUrl = asyncHandler(async (req: Request, res: Response) => {
+const updateShortUrl = asyncHandler(async (req: Request, res: Response) => {
 
 });
 
 // =========================
 // Delete URL
 // =========================
-const deleteUrl = asyncHandler(async (req: Request, res: Response) => {
+const deleteShortUrl = asyncHandler(async (req: Request, res: Response) => {
 
 });
 
-const userController = {
-  createUrl,
-  updateUrl,
-  deleteUrl,
+const urlsController = {
+  createShortUrl,
+  updateShortUrl,
+  deleteShortUrl,
 };
 
-export default userController;
+export default urlsController;
