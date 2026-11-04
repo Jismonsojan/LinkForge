@@ -69,6 +69,8 @@ const authMiddleware = asyncHandler(
     }
 );
 
+export default authMiddleware;
+
 // Use AFTER authMiddleware on routes that need a registered account
 export const requireUser = (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== "user") {
@@ -77,4 +79,3 @@ export const requireUser = (req: Request, res: Response, next: NextFunction) => 
     next();
 };
 
-export default authMiddleware;
