@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Link2Icon, LogOut, UserRound } from "lucide-react";
+
+import { useAuth } from "../hooks/useAuth";
 
 import { Button } from "./ui/button";
 import {
@@ -9,18 +10,11 @@ import {
 } from "./ui/avatar";
 
 function Navbar() {
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const { isSignedIn, logout } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    //const token = localStorage.getItem("token");
-    //setIsSignedIn(!!token);
-  }, []);
-
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setIsSignedIn(false);
+    logout()
     navigate("/auth");
   };
 
