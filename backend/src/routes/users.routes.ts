@@ -7,6 +7,4 @@ router.post('/register',userController.registerUser);
 router.post('/login',userController.loginUser);
 router.post('/guest',userController.guestUser);
 
-
 export default router;
-
