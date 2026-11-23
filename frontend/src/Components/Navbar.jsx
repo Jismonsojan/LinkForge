@@ -10,8 +10,8 @@ import {
 } from "./ui/avatar";
 
 function Navbar() {
-  const { isSignedIn, logout } = useAuth();
-  const navigate = useNavigate();
+  const { isSignedIn, logout, user } = useAuth();
+  const navigate = useNavigate(); 
 
   const handleLogout = () => {
     logout()
@@ -43,6 +43,10 @@ function Navbar() {
                   <UserRound className="size-5" />
                 </AvatarFallback>
               </Avatar>
+
+            <span className="text-sm font-medium">
+               Hi , {user?.name || "Guest"}
+            </span>
 
               <Button
                 variant="destructive"

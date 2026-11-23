@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link2, ArrowRight } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { Button } from "../Components/ui/button";
 import { Input } from "../Components/ui/input";
@@ -8,8 +8,81 @@ import { Label } from "../Components/ui/label";
 
 import loginImage from "../assets/link-forge-login.png";
 
+import { registerUser, guestLogin, loginUser } from "@/lib/api";
+
+import { useAuth } from "@/hooks/useAuth";
+
 const AuthPage = () => {
+  const { login } = useAuth();
+
   const [isLogin, setIsLogin] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const navigate = useNavigate();
+
+  //handle Login or Register form submission
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setError("");
+
+    if (!isLogin && password !== confirmPassword) {
+      setError("Passwords do not match");
+      return
+    }
+
+    try {
+      setLoading(true);
+      let response;
+      if (isLogin) {
+        response = await loginUser({
+          email,
+          password
+        });
+      } else {
+        response = await registerUser({
+          name,
+          email,
+          password
+        });
+      }
+
+      // Save authentication details
+      login(response.token, response.data);
+
+      // Redirect to homepage
+      navigate("/", { replace: true });
+    } catch (error) {
+      setError(
+        error.response?.data?.message || "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  //handle Guest Login submission
+  const handleGuestLogin = async () => {
+    try {
+      setError("");
+      setLoading(true);
+      const response = await guestLogin();
+      login(response.token, response.data);
+      navigate("/", { replace: true });
+    } catch (error) {
+      setError(
+        error.response?.data?.message || "Guest login Failed"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen w-full grid lg:grid-cols-2 bg-white">
@@ -86,7 +159,7 @@ const AuthPage = () => {
           </div>
 
           {/* Form */}
-          <form className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
 
             {!isLogin && (
               <div className="space-y-2">
@@ -94,6 +167,8 @@ const AuthPage = () => {
                 <Input
                   id="name"
                   type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your name"
                   className="h-11"
                   required
@@ -106,6 +181,8 @@ const AuthPage = () => {
               <Input
                 id="email"
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 className="h-11"
                 required
@@ -130,6 +207,8 @@ const AuthPage = () => {
                 id="password"
                 type="password"
                 placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 className="h-11"
                 required
               />
@@ -144,6 +223,8 @@ const AuthPage = () => {
                 <Input
                   id="confirmPassword"
                   type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Confirm your password"
                   className="h-11"
                   required
@@ -151,12 +232,25 @@ const AuthPage = () => {
               </div>
             )}
 
+            {error && (
+              <p className="text-sm text-red-500">
+                {error}
+              </p>
+            )}
+
             <Button
               type="submit"
+              disabled={loading}
               className="w-full h-11 bg-black hover:bg-gray-800 text-white"
             >
-              {isLogin ? "Sign In" : "Create Account"}
-              <ArrowRight className="ml-2 size-4" />
+              {
+                loading
+                  ? "Please wait..."
+                  : isLogin
+                    ? "Sign In"
+                    : "Create Account"
+              }
+              {!loading && <ArrowRight className="ml-2 size-4" />}
             </Button>
           </form>
 
@@ -177,6 +271,8 @@ const AuthPage = () => {
           <Button
             type="button"
             variant="outline"
+            disabled={loading}
+            onClick={handleGuestLogin}
             className="w-full h-11"
           >
             Continue as Guest
