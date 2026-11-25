@@ -11,6 +11,7 @@ import errorMiddleware from "./middleware/error.middleware.js";
 
 import userRoutes from "./routes/users.routes";
 import urlRoutes from "./routes/url.routes";
+import redirectShortUrl from "./routes/redirect.routes.js";
 
 const app = express();
 
@@ -37,6 +38,9 @@ app.get("/", (req, res) => {
 
 app.use("/api/users",userRoutes);
 app.use("/api/urls",urlRoutes);
+
+// Short URL redirect
+app.use("/", redirectShortUrl);
 
 // Global Error Handler
 app.use(errorMiddleware);

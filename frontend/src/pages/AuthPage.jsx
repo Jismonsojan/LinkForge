@@ -53,6 +53,8 @@ const AuthPage = () => {
         });
       }
 
+      console.log(response);
+
       // Save authentication details
       login(response.token, response.data);
 

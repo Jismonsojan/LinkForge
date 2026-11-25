@@ -74,7 +74,7 @@ export default authMiddleware;
 // Use AFTER authMiddleware on routes that need a registered account
 export const requireUser = (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== "user") {
-        throw new AppError("Please log in to access this resource", 403);
+        throw new AppError("Please login to access this resource", 403);
     }
     next();
 };
