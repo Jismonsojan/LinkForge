@@ -178,16 +178,16 @@ const updateShortUrl = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError("Authentication required", 401);
   }
 
-  if (req.user.role === "guest") {
-    throw new AppError("Guest users cannot update URLs. Please register.", 403);
-  }
-
   const { shortCode, originalUrl } = req.body;
 
   if (!shortCode || !originalUrl) {
-    throw new AppError("Short code and original URL are required", 400);
+    throw new AppError(
+      "Short code and original URL are required",
+      400
+    );
   }
 
+  // Validate URL
   let parsedUrl: URL;
 
   try {
@@ -197,16 +197,20 @@ const updateShortUrl = asyncHandler(async (req: Request, res: Response) => {
   }
 
   if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-    throw new AppError("Only HTTP and HTTPS URLs are allowed", 400);
+    throw new AppError(
+      "Only HTTP and HTTPS URLs are allowed",
+      400
+    );
   }
 
+  // Find and update URL belonging to logged-in user
   const updatedUrl = await UrlDb.findOneAndUpdate(
     {
       shortCode,
       userId: req.user.id,
     },
     {
-      originalUrl,
+      originalUrl: parsedUrl.href,
     },
     {
       new: true,
@@ -221,7 +225,14 @@ const updateShortUrl = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "URL updated successfully",
-    data: updatedUrl,
+    data: {
+      _id: updatedUrl._id,
+      originalUrl: updatedUrl.originalUrl,
+      shortCode: updatedUrl.shortCode,
+      shortUrl: `${process.env.BASE_URL}/${updatedUrl.shortCode}`,
+      clicks: updatedUrl.clicks,
+      createdAt: updatedUrl.createdAt,
+    },
   });
 
   return;
@@ -234,10 +245,6 @@ const updateShortUrl = asyncHandler(async (req: Request, res: Response) => {
 const deleteShortUrl = asyncHandler(async (req: Request, res: Response) => {
   if (!req.user) {
     throw new AppError("Authentication required", 401);
-  }
-
-  if (req.user.role === "guest") {
-    throw new AppError("Guest users cannot delete URLs. Please register.", 403);
   }
 
   const { shortCode } = req.body;
