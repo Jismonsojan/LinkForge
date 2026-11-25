@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   Table,
   TableBody,
@@ -10,135 +12,210 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-const users = [
-  {
-    id: 1,
-    name: "Jismon Sojan",
-    email: "jismon@example.com",
-    role: "Developer",
-    status: "Active",
-    salary: "₹40,000",
-  },
-  {
-    id: 2,
-    name: "Rahul Kumar",
-    email: "rahul@example.com",
-    role: "Designer",
-    status: "Active",
-    salary: "₹35,000",
-  },
-  {
-    id: 3,
-    name: "Anjali Nair",
-    email: "anjali@example.com",
-    role: "Manager",
-    status: "Inactive",
-    salary: "₹55,000",
-  },
-  {
-    id: 4,
-    name: "Arjun Menon",
-    email: "arjun@example.com",
-    role: "Developer",
-    status: "Active",
-    salary: "₹45,000",
-  },
-  {
-    id: 5,
-    name: "Sneha Raj",
-    email: "sneha@example.com",
-    role: "HR",
-    status: "Active",
-    salary: "₹38,000",
-  },
-];
+import { Copy, ExternalLink } from "lucide-react";
 
-function MyUrlsPage() {
+import { getMyUrls } from "@/lib/api";
+
+const MyUrlsPage = () => {
+  const [urls, setUrls] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copiedId, setCopiedId] = useState(null);
+
+  // Fetch user's URLs
+  const fetchMyUrls = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await getMyUrls();
+
+      setUrls(response.data);
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Failed to fetch your URLs"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyUrls();
+  }, []);
+
+  // Copy short URL
+  const handleCopy = async (shortUrl, id) => {
+    try {
+      await navigator.clipboard.writeText(shortUrl);
+
+      setCopiedId(id);
+
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    } catch {
+      setError("Failed to copy URL");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        Loading your URLs...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="mx-auto max-w-6xl space-y-6">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Employees
-            </h1>
-            <p className="text-sm text-gray-500">
-              Manage your employees and their information.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            My URLs
+          </h1>
 
-          <Button>Add Employee</Button>
+          <p className="text-sm text-gray-500">
+            Manage and track all your shortened URLs.
+          </p>
         </div>
 
+        {/* Error */}
+        {error && (
+          <p className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+
         {/* Table */}
-        <div className="rounded-lg border bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-lg border bg-white shadow-sm">
           <Table>
-            <TableCaption>A list of company employees.</TableCaption>
+            <TableCaption>
+              Your shortened URLs.
+            </TableCaption>
 
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Salary</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead>#</TableHead>
+                <TableHead>Original URL</TableHead>
+                <TableHead>Short URL</TableHead>
+                <TableHead>Clicks</TableHead>
+                <TableHead>Created At</TableHead>
+                <TableHead className="text-right">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">
-                    #{user.id}
-                  </TableCell>
+              {urls.length > 0 ? (
+                urls.map((url, index) => (
+                  <TableRow key={url._id}>
 
-                  <TableCell className="font-medium">
-                    {user.name}
-                  </TableCell>
+                    <TableCell>
+                      {index + 1}
+                    </TableCell>
 
-                  <TableCell className="text-gray-500">
-                    {user.email}
-                  </TableCell>
+                    {/* Original URL */}
+                    <TableCell>
+                      <a
+                        href={url.originalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block max-w-[200px] truncate text-gray-600 hover:underline"
+                        title={url.originalUrl}
+                      >
+                        {url.originalUrl}
+                      </a>
+                    </TableCell>
 
-                  <TableCell>{user.role}</TableCell>
+                    {/* Short URL */}
+                    <TableCell>
+                      <a
+                        href={url.shortUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-blue-600 hover:underline"
+                      >
+                        {url.shortUrl}
+                      </a>
+                    </TableCell>
 
-                  <TableCell>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        user.status === "Active"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
-                      }`}
-                    >
-                      {user.status}
-                    </span>
-                  </TableCell>
+                    {/* Clicks */}
+                    <TableCell>
+                      <span className="rounded-md bg-gray-100 px-2 py-1 text-sm">
+                        {url.clicks}
+                      </span>
+                    </TableCell>
 
-                  <TableCell>{user.salary}</TableCell>
+                    {/* Created Date */}
+                    <TableCell className="text-gray-500">
+                      {new Date(url.createdAt).toLocaleDateString()}
+                    </TableCell>
 
-                  <TableCell className="text-right">
-                    <Button variant="outline" size="sm">
-                      Edit
-                    </Button>
+                    {/* Actions */}
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            handleCopy(url.shortUrl, url._id)
+                          }
+                        >
+                          <Copy className="mr-1 h-4 w-4" />
+
+                          {copiedId === url._id
+                            ? "Copied!"
+                            : "Copy"}
+                        </Button>
+
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          asChild
+                        >
+                          <a
+                            href={url.shortUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Open short URL"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        </Button>
+
+                      </div>
+                    </TableCell>
+
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="h-24 text-center text-gray-500"
+                  >
+                    You haven't created any short URLs yet.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </div>
 
         {/* Footer */}
         <p className="text-sm text-gray-500">
-          Showing {users.length} employees
+          Showing {urls.length} URLs
         </p>
 
       </div>
     </div>
   );
-}
+};
 
 export default MyUrlsPage;
