@@ -12,20 +12,29 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-import { Copy, ExternalLink } from "lucide-react";
+import {
+  Copy,
+  Edit2Icon,
+  ExternalLink,
+  TrashIcon,
+} from "lucide-react";
 
-import { getMyUrls } from "@/lib/api";
+import {
+  getMyUrls,
+  updateShortUrl,
+  deleteShortUrl,
+} from "@/lib/api";
 
 const MyUrlsPage = () => {
   const [urls, setUrls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
 
   // Fetch user's URLs
   const fetchMyUrls = async () => {
     try {
-      setLoading(true);
       setError("");
 
       const response = await getMyUrls();
@@ -36,13 +45,38 @@ const MyUrlsPage = () => {
         error.response?.data?.message ||
           "Failed to fetch your URLs"
       );
-    } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchMyUrls();
+    let ignore = false;
+
+    const loadUrls = async () => {
+      try {
+        const response = await getMyUrls();
+
+        if (!ignore) {
+          setUrls(response.data);
+        }
+      } catch (error) {
+        if (!ignore) {
+          setError(
+            error.response?.data?.message ||
+              "Failed to fetch your URLs"
+          );
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadUrls();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   // Copy short URL
@@ -57,6 +91,78 @@ const MyUrlsPage = () => {
       }, 2000);
     } catch {
       setError("Failed to copy URL");
+    }
+  };
+
+  // Update URL
+  const handleUpdate = async (url) => {
+    const newOriginalUrl = window.prompt(
+      "Enter the new destination URL:",
+      url.originalUrl
+    );
+
+    // User cancelled
+    if (newOriginalUrl === null) return;
+
+    const trimmedUrl = newOriginalUrl.trim();
+
+    if (!trimmedUrl) {
+      setError("URL cannot be empty");
+      return;
+    }
+
+    if (trimmedUrl === url.originalUrl) {
+      return;
+    }
+
+    try {
+      setError("");
+      setActionLoading(url._id);
+
+      await updateShortUrl({
+        shortCode: url.shortCode,
+        originalUrl: trimmedUrl,
+      });
+
+      await fetchMyUrls();
+
+      alert("URL updated successfully!");
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Failed to update URL"
+      );
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  // Delete URL
+  const handleDelete = async (url) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete ${url.shortUrl}?`
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      setError("");
+      setActionLoading(url._id);
+
+      await deleteShortUrl({
+        shortCode: url.shortCode,
+      });
+
+      await fetchMyUrls();
+
+      alert("URL deleted successfully!");
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Failed to delete URL"
+      );
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -160,6 +266,7 @@ const MyUrlsPage = () => {
                     <TableCell>
                       <div className="flex justify-end gap-2">
 
+                        {/* Copy */}
                         <Button
                           variant="outline"
                           size="sm"
@@ -174,6 +281,35 @@ const MyUrlsPage = () => {
                             : "Copy"}
                         </Button>
 
+                        {/* Edit */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={actionLoading === url._id}
+                          onClick={() => handleUpdate(url)}
+                        >
+                          <Edit2Icon className="mr-1 h-4 w-4" />
+
+                          {actionLoading === url._id
+                            ? "Updating..."
+                            : "Edit"}
+                        </Button>
+
+                        {/* Delete */}
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={actionLoading === url._id}
+                          onClick={() => handleDelete(url)}
+                        >
+                          <TrashIcon className="mr-1 h-4 w-4" />
+
+                          {actionLoading === url._id
+                            ? "Processing..."
+                            : "Delete"}
+                        </Button>
+
+                        {/* Open */}
                         <Button
                           variant="outline"
                           size="icon"
